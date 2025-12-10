@@ -13,7 +13,7 @@ class PDFGenerator:
         if not os.path.exists(self.output_dir):
             os.makedirs(self.output_dir)
 
-    def generar_factura(self, ventas, cliente, lote, numero_factura):
+    def generar_factura(self, ventas, cliente, numero_factura):
         """
         Genera un archivo PDF para la venta.
         ventas: Lista de objetos Venta

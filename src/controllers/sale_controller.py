@@ -13,20 +13,13 @@ class SaleController:
         self.batch_controller = BatchController()
         self.pdf_generator = PDFGenerator()
 
-    def registrar_venta_multi(self, lote_id, items, cliente=None, nombre_cliente_manual=None):
+    def registrar_venta_multi(self, items, cliente=None, nombre_cliente_manual=None):
         """
         Registra una venta con múltiples productos.
         items: Lista de dicts [{'tipo': str, 'peso': float, 'precio': float}]
         """
-        lote = self.batch_controller.get_batch_by_id(lote_id)
-        if not lote:
-            raise ValueError("Lote no encontrado.")
-            
-        # 1. Validar Peso Total Disponible
-        total_weight_req = sum(item['peso'] for item in items)
-        if lote.peso_disponible < total_weight_req:
-             raise ValueError(f"Peso insuficiente. Req: {total_weight_req} lb vs Disp: {lote.peso_disponible} lb")
-
+        # Validación global eliminada por petición del usuario
+        
         numero_factura = self._generate_invoice_number()
         cliente_id = cliente.id if cliente else None
         nombre_final = cliente.nombre if cliente else nombre_cliente_manual
@@ -45,7 +38,6 @@ class SaleController:
                 
                 venta = Venta(
                     id=None,
-                    lote_id=lote_id,
                     tipo_producto=item['tipo'],
                     peso_vendido=item['peso'],
                     precio_por_kg=item['precio'],
@@ -58,29 +50,24 @@ class SaleController:
                 
                 # Insert Venta
                 cursor.execute("""
-                    INSERT INTO ventas (lote_id, tipo_producto, peso_vendido, precio_por_kg, total,
+                    INSERT INTO ventas (tipo_producto, peso_vendido, precio_por_kg, total,
                                           cliente_id, nombre_cliente_directo, numero_factura, fecha_venta)
-                    VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)
-                """, (venta.lote_id, venta.tipo_producto, venta.peso_vendido, venta.precio_por_kg, venta.total,
+                    VALUES (?, ?, ?, ?, ?, ?, ?, ?)
+                """, (venta.tipo_producto, venta.peso_vendido, venta.precio_por_kg, venta.total,
                       venta.cliente_id, venta.nombre_cliente_directo, venta.numero_factura, venta.fecha_venta))
                 
                 venta.id = cursor.lastrowid
                 ventas_creadas.append(venta)
             
-            # 3. Actualizar Inventario (Lote) UNA SOLA VEZ
-            lote.actualizar_peso(total_weight_req)
-            cursor.execute("""
-                UPDATE lotes SET peso_disponible = ?, estado = ? WHERE id = ?
-            """, (lote.peso_disponible, lote.estado, lote.id))
-            
-            # 4. Generar PDF
+            # 3. Generar PDF
             try:
-                pdf_path = self.pdf_generator.generar_factura(ventas_creadas, cliente, lote, numero_factura)
+                # Nota: Pasamos None como 'lote' porque ya no existe asociación directa 1:1 en la venta
+                # Podríamos pasar un objeto dummy o modificar generar_factura para que no use lote.proveedor
+                pdf_path = self.pdf_generator.generar_factura(ventas_creadas, cliente, numero_factura)
             except Exception as e:
                 raise Exception(f"Error generando PDF: {e}")
             
-            # 5. Insertar Factura (Sin venta_id individual, solo link por numero logicamente o implícito)
-            # En nuestro nuevo schema no hay venta_id en Factura.
+            # 4. Insertar Factura
             cursor.execute("""
                 INSERT INTO facturas (numero, fecha, total, pdf_path)
                 VALUES (?, ?, ?, ?)

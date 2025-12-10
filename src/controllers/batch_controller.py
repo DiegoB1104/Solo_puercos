@@ -4,33 +4,47 @@ from src.models.batch import Lote
 class BatchController:
     """Controlador para la gestión de lotes (Inventario)."""
 
-    def create_batch(self, proveedor, peso_total, costo_total):
-        """Registra un nuevo lote de cerdos."""
+    def create_batch(self, proveedor, peso_total, costo_total, pig_weights):
+        """
+        Registra un nuevo lote de cerdos.
+        pig_weights: Lista de floats con los pesos individuales.
+        """
         lote = Lote(
             id=None,
             proveedor=proveedor,
             peso_total=peso_total,
             peso_disponible=peso_total, # Inicialmente igual al total
+            cantidad_cerdos=len(pig_weights),
             costo_total=costo_total,
             costo_por_kg=0.0
         )
         lote.calcular_costo_por_kg() # Lógica de negocio
         
-        query = """
-        INSERT INTO lotes (proveedor, peso_total, peso_disponible, costo_total, costo_por_kg, estado)
-        VALUES (?, ?, ?, ?, ?, ?)
+        query_lote = """
+        INSERT INTO lotes (proveedor, peso_total, peso_disponible, cantidad_cerdos, costo_total, costo_por_kg, estado)
+        VALUES (?, ?, ?, ?, ?, ?, ?)
         """
+        
+        query_pig = "INSERT INTO cerdos (lote_id, peso, estado) VALUES (?, ?, 'VIVO')"
+        
         with get_db_connection() as conn:
             cursor = conn.cursor()
-            cursor.execute(query, (
+            cursor.execute(query_lote, (
                 lote.proveedor,
                 lote.peso_total,
                 lote.peso_disponible,
+                lote.cantidad_cerdos,
                 lote.costo_total,
                 lote.costo_por_kg,
                 lote.estado
             ))
-            return cursor.lastrowid
+            lote_id = cursor.lastrowid
+            
+            # Insertar cerdos individuales
+            pig_data = [(lote_id, w) for w in pig_weights]
+            cursor.executemany(query_pig, pig_data)
+            
+            return lote_id
 
     def get_active_batches(self):
         """Obtiene solo los lotes activos (con inventario)."""

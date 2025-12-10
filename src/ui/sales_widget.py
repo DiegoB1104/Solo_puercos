@@ -5,7 +5,7 @@ from PySide6.QtCore import Qt
 from src.controllers.sale_controller import SaleController
 from src.controllers.client_controller import ClientController
 from src.controllers.batch_controller import BatchController
-from src.services.formatters import format_currency_co
+from src.services.formatters import format_currency_co, format_weight_co
 
 class ProductRow(QWidget):
     """Fila para un producto individual (Checkbox + Inputs)."""
@@ -86,19 +86,12 @@ class SalesWidget(QWidget):
         form_container = QWidget()
         form_layout = QVBoxLayout(form_container)
         
-        # Grupo: Selección de Lote
-        gb_batch = QGroupBox("1. Seleccionar Lote (Inventario)")
-        batch_layout = QFormLayout()
-        self.cb_lotes = QComboBox()
-        self.cb_lotes.currentIndexChanged.connect(self.on_batch_changed)
-        self.lbl_batch_info = QLabel("Disponible: -")
-        batch_layout.addRow("Lote:", self.cb_lotes)
-        batch_layout.addRow("Info:", self.lbl_batch_info)
-        gb_batch.setLayout(batch_layout)
-        form_layout.addWidget(gb_batch)
+        # Grupo: Selección de Lote (Eliminado/Reemplazado)
+        # gb_batch = QGroupBox("1. Inventario Disponible") - ELIMINADO POR PETICION USUARIO
+        # form_layout.addWidget(gb_batch)
         
         # Grupo: Cliente
-        gb_client = QGroupBox("2. Datos del Cliente")
+        gb_client = QGroupBox("1. Datos del Cliente")
         client_layout = QFormLayout()
         
         self.input_client_search = QLineEdit()
@@ -119,7 +112,7 @@ class SalesWidget(QWidget):
         form_layout.addWidget(gb_client)
         
         # Grupo: Selección de Productos (Dinámico)
-        gb_products = QGroupBox("3. Selección de Productos")
+        gb_products = QGroupBox("2. Selección de Productos")
         prod_layout = QVBoxLayout()
         
         self.products = ["CERDO", "HUESO", "COSTILLA", "TOCINO"]
@@ -155,10 +148,10 @@ class SalesWidget(QWidget):
         layout.addWidget(info_container, 1)
 
     def refresh_data(self):
-        self.active_batches = self.batch_controller.get_active_batches()
-        self.cb_lotes.clear()
-        for batch in self.active_batches:
-            self.cb_lotes.addItem(f"{batch.proveedor} (ID: {batch.id})", batch.id)
+        # Update global inventory - ELIMINADO
+        # meat = self.sale_controller.get_global_inventory()
+        # self.lbl_inventory.setText(f"{format_weight_co(meat)}")
+        
         self.load_clients()
         
     def load_clients(self, term=""):
@@ -176,13 +169,7 @@ class SalesWidget(QWidget):
     def search_client_live(self, text):
         self.load_clients(text)
 
-    def on_batch_changed(self):
-        idx = self.cb_lotes.currentIndex()
-        if idx >= 0:
-            batch_id = self.cb_lotes.itemData(idx)
-            batch = next((b for b in self.active_batches if b.id == batch_id), None)
-            if batch:
-                self.lbl_batch_info.setText(f"Disponible: {batch.peso_disponible} lb | Costo: {format_currency_co(batch.costo_por_kg)}/lb")
+
             
     def on_client_selected(self):
         idx = self.cb_clients.currentIndex()
@@ -206,10 +193,8 @@ class SalesWidget(QWidget):
         self.lbl_total.setText(format_currency_co(total))
 
     def process_sale(self):
-        lote_id = self.cb_lotes.currentData()
-        if not lote_id:
-            QMessageBox.warning(self, "Error", "Seleccione un lote")
-            return
+        # Lote id not needed anymore
+        # lote_id = self.cb_lotes.currentData()
             
         items = []
         for row in self.product_rows:
@@ -231,7 +216,6 @@ class SalesWidget(QWidget):
             
         try:
             pdf_path = self.sale_controller.registrar_venta_multi(
-                lote_id=lote_id,
                 items=items,
                 cliente=self.selected_client,
                 nombre_cliente_manual=manual_name

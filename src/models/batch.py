@@ -11,6 +11,7 @@ class Lote:
     proveedor: str
     peso_total: float
     peso_disponible: float
+    cantidad_cerdos: int
     costo_total: float
     costo_por_kg: float
     fecha_compra: Optional[date] = None
@@ -37,6 +38,7 @@ class Lote:
             proveedor=row["proveedor"],
             peso_total=row["peso_total"],
             peso_disponible=row["peso_disponible"],
+            cantidad_cerdos=row["cantidad_cerdos"],
             costo_total=row["costo_total"],
             costo_por_kg=row["costo_por_kg"],
             fecha_compra=row["fecha_compra"],

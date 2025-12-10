@@ -8,7 +8,6 @@ class Venta:
     Modelo de Venta.
     """
     id: Optional[int]
-    lote_id: int
     tipo_producto: str
     peso_vendido: float
     precio_por_kg: float
@@ -22,7 +21,6 @@ class Venta:
     def from_row(row):
         return Venta(
             id=row["id"],
-            lote_id=row["lote_id"],
             tipo_producto=row["tipo_producto"],
             peso_vendido=row["peso_vendido"],
             precio_por_kg=row["precio_por_kg"],
