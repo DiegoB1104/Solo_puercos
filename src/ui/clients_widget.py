@@ -13,11 +13,9 @@ class ClientFormDialog(QDialog):
         
         self.nombre_input = QLineEdit(client.nombre if client else "")
         self.telefono_input = QLineEdit(client.telefono if client else "")
-        self.direccion_input = QLineEdit(client.direccion if client else "")
         
         self.layout.addRow("Nombre:", self.nombre_input)
         self.layout.addRow("Teléfono:", self.telefono_input)
-        self.layout.addRow("Dirección:", self.direccion_input)
         
         self.buttons = QDialogButtonBox(QDialogButtonBox.Ok | QDialogButtonBox.Cancel)
         self.buttons.accepted.connect(self.accept)
@@ -27,8 +25,7 @@ class ClientFormDialog(QDialog):
     def get_data(self):
         return {
             "nombre": self.nombre_input.text(),
-            "telefono": self.telefono_input.text(),
-            "direccion": self.direccion_input.text()
+            "telefono": self.telefono_input.text()
         }
 
 class ClientsWidget(QWidget):
@@ -56,8 +53,8 @@ class ClientsWidget(QWidget):
         
         # Table
         self.table = QTableWidget()
-        self.table.setColumnCount(5)
-        self.table.setHorizontalHeaderLabels(["ID", "Nombre", "Teléfono", "Dirección", "Acciones"])
+        self.table.setColumnCount(4)
+        self.table.setHorizontalHeaderLabels(["ID", "Nombre", "Teléfono", "Acciones"])
         self.table.horizontalHeader().setSectionResizeMode(1, QHeaderView.Stretch)
         layout.addWidget(self.table)
 
@@ -80,7 +77,6 @@ class ClientsWidget(QWidget):
             self.table.setItem(row, 0, QTableWidgetItem(str(client.id)))
             self.table.setItem(row, 1, QTableWidgetItem(client.nombre))
             self.table.setItem(row, 2, QTableWidgetItem(client.telefono or ""))
-            self.table.setItem(row, 3, QTableWidgetItem(client.direccion or ""))
             
             # Action Buttons
             btn_edit = QPushButton("Editar")

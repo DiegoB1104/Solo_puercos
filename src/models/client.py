@@ -10,7 +10,6 @@ class Cliente:
     id: Optional[int]
     nombre: str
     telefono: Optional[str]
-    direccion: Optional[str]
     fecha_registro: Optional[date] = None
 
     @staticmethod
@@ -20,6 +19,5 @@ class Cliente:
             id=row["id"],
             nombre=row["nombre"],
             telefono=row["telefono"],
-            direccion=row["direccion"],
             fecha_registro=row["fecha_registro"]
         )

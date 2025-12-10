@@ -130,6 +130,22 @@ class SalesWidget(QWidget):
         self.lbl_total.setAlignment(Qt.AlignCenter)
         form_layout.addWidget(self.lbl_total)
         
+        # Payment Inputs (Pago vs Fiado)
+        gb_payment = QGroupBox("3. Pago")
+        pay_layout = QFormLayout()
+        
+        self.input_payment = QLineEdit()
+        self.input_payment.setPlaceholderText("Monto a Pagar ($)")
+        self.input_payment.textChanged.connect(self.calculate_debt)
+        
+        self.lbl_debt = QLabel("$ 0,00") # Fiado
+        self.lbl_debt.setStyleSheet("color: red; font-weight: bold;")
+        
+        pay_layout.addRow("Abono Inicial:", self.input_payment)
+        pay_layout.addRow("Fiado (Cartera):", self.lbl_debt)
+        gb_payment.setLayout(pay_layout)
+        form_layout.addWidget(gb_payment)
+        
         # Botón
         self.btn_sell = QPushButton("REGISTRAR VENTA")
         self.btn_sell.setFixedHeight(50)
@@ -141,7 +157,7 @@ class SalesWidget(QWidget):
         # --- COLUMNA DERECHA: Info ---
         info_container = QWidget()
         info_layout = QVBoxLayout(info_container)
-        info_layout.addWidget(QLabel("Nota: Asegúrese de tener el inventario suficiente en el lote seleccionado."))
+        info_layout.addWidget(QLabel("Nota: Si queda saldo pendiente, se enviará a Cartera."))
         info_layout.addStretch()
         
         layout.addWidget(form_container, 2)
@@ -169,7 +185,6 @@ class SalesWidget(QWidget):
     def search_client_live(self, text):
         self.load_clients(text)
 
-
             
     def on_client_selected(self):
         idx = self.cb_clients.currentIndex()
@@ -191,6 +206,24 @@ class SalesWidget(QWidget):
             if data:
                 total += data['peso'] * data['precio']
         self.lbl_total.setText(format_currency_co(total))
+        self.calculate_debt() # Recalc debt when total changes
+
+    def calculate_debt(self):
+        try:
+            total_str = self.lbl_total.text().replace('.', '').replace(',', '.').replace('$ ', '')
+            total = float(total_str)
+        except:
+            total = 0.0
+            
+        try:
+            payment_txt = self.input_payment.text().replace('.', '').replace(',', '.')
+            payment = float(payment_txt)
+        except:
+            payment = 0.0
+            
+        debt = total - payment
+        if debt < 0: debt = 0.0
+        self.lbl_debt.setText(format_currency_co(debt))
 
     def process_sale(self):
         # Lote id not needed anymore
@@ -214,11 +247,27 @@ class SalesWidget(QWidget):
             QMessageBox.warning(self, "Error", "Debe seleccionar un cliente o escribir un nombre")
             return
             
+        # Validate Payment
+        try:
+            payment_txt = self.input_payment.text().replace('.', '').replace(',', '.')
+            payment = float(payment_txt) if payment_txt else 0.0
+        except:
+             QMessageBox.warning(self, "Error", "Monto de pago inválido")
+             return
+             
+        # Calculate Total again to be sure
+        grand_total = sum(i['peso'] * i['precio'] for i in items)
+        
+        if payment > grand_total:
+             QMessageBox.warning(self, "Error", "El abono no puede ser mayor al total")
+             return
+
         try:
             pdf_path = self.sale_controller.registrar_venta_multi(
                 items=items,
                 cliente=self.selected_client,
-                nombre_cliente_manual=manual_name
+                nombre_cliente_manual=manual_name,
+                monto_pagado_total=payment
             )
             QMessageBox.information(self, "Éxito", f"Venta registrada!\nFactura generada en:\n{pdf_path}")
             
@@ -227,6 +276,7 @@ class SalesWidget(QWidget):
                 row.chk_active.setChecked(False)
             self.input_client_manual.clear()
             self.cb_clients.setCurrentIndex(0)
+            self.input_payment.clear()
             self.refresh_data()
             
         except Exception as e:

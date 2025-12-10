@@ -5,36 +5,77 @@ from src.models.invoice import Factura
 from src.controllers.batch_controller import BatchController
 from src.services.pdf_generator import PDFGenerator
 from src.models.client import Cliente
+from src.controllers.client_controller import ClientController
 
 class SaleController:
     """Controlador para la gestión de ventas."""
     
     def __init__(self):
         self.batch_controller = BatchController()
+        self.client_controller = ClientController()
         self.pdf_generator = PDFGenerator()
 
-    def registrar_venta_multi(self, items, cliente=None, nombre_cliente_manual=None):
+    def registrar_venta_multi(self, items, cliente=None, nombre_cliente_manual=None, monto_pagado_total=None):
         """
         Registra una venta con múltiples productos.
-        items: Lista de dicts [{'tipo': str, 'peso': float, 'precio': float}]
+        monto_pagado_total: Cuánto pagó el cliente del total.
         """
-        # Validación global eliminada por petición del usuario
-        
         numero_factura = self._generate_invoice_number()
+        
+        # Lógica de Cliente Manual -> Cliente Real
+        if not cliente and nombre_cliente_manual:
+            # Buscar si ya existe (opcional) o crear uno nuevo directo
+            # Por simplicidad y requerimiento "omitir telefono", creamos uno nuevo
+            # pero mejor buscamos primero para no duplicar si escriben el mismo nombre
+            existing = self.client_controller.search_clients(nombre_cliente_manual)
+            matching = [c for c in existing if c.nombre.lower() == nombre_cliente_manual.lower()]
+            
+            if matching:
+                cliente = matching[0]
+            else:
+                new_id = self.client_controller.create_client(nombre_cliente_manual, "")
+                cliente = Cliente(id=new_id, nombre=nombre_cliente_manual, telefono="")
+                
         cliente_id = cliente.id if cliente else None
-        nombre_final = cliente.nombre if cliente else nombre_cliente_manual
+        nombre_final = cliente.nombre if cliente else "Anónimo"
         fecha_actual = datetime.now()
         
+        # Calcular Totales y Lógica de Deuda
+        grand_total = sum(item['peso'] * item['precio'] for item in items)
+        
+        if monto_pagado_total is None:
+            monto_pagado_total = grand_total # Asumimos pago completo si no se especifica
+            
+        monto_pendiente_total = grand_total - monto_pagado_total
+        es_credito = monto_pendiente_total > 0.01
+        
         ventas_creadas = []
-        grand_total = 0.0
+        # Distribuir el pago proporcionalmente o asignarlo al primer item?
+        # Estrategia simple: Marcar cada sub-venta con el mismo estado global 
+        # (Esto es una simplificación, idealmente una factura agrupa ventas, pero aquí venta=item)
+        # O mejor: Creamos un registro de venta por item. La deuda se trackea por item? 
+        # El requerimiento dice "pagos y fiados".
+        # Si hay varios items, distribuir el pago es complejo.
+        # Vamos a distribuir el 'monto_pagado' proporcionalmente al peso/valor de cada item para mantener consistencia.
+        
+        remaining_payment = monto_pagado_total
         
         with get_db_connection() as conn:
             cursor = conn.cursor()
             
             # 2. Procesar Items
-            for item in items:
+            for i, item in enumerate(items):
                 subtotal = item['peso'] * item['precio']
-                grand_total += subtotal
+                
+                # Proporción del pago para este item
+                if grand_total > 0:
+                    ratio = subtotal / grand_total
+                    pago_asignado = monto_pagado_total * ratio
+                else:
+                    pago_asignado = 0
+                
+                pendiente_asignado = subtotal - pago_asignado
+                estado_pago = "PENDIENTE" if pendiente_asignado > 0.01 else "PAGADO"
                 
                 venta = Venta(
                     id=None,
@@ -45,16 +86,21 @@ class SaleController:
                     cliente_id=cliente_id,
                     nombre_cliente_directo=nombre_final,
                     numero_factura=numero_factura,
-                    fecha_venta=fecha_actual
+                    fecha_venta=fecha_actual,
+                    estado_pago=estado_pago,
+                    monto_pagado=pago_asignado,
+                    monto_pendiente=pendiente_asignado
                 )
                 
                 # Insert Venta
                 cursor.execute("""
                     INSERT INTO ventas (tipo_producto, peso_vendido, precio_por_kg, total,
-                                          cliente_id, nombre_cliente_directo, numero_factura, fecha_venta)
-                    VALUES (?, ?, ?, ?, ?, ?, ?, ?)
+                                          cliente_id, nombre_cliente_directo, numero_factura, fecha_venta,
+                                          estado_pago, monto_pagado, monto_pendiente)
+                    VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
                 """, (venta.tipo_producto, venta.peso_vendido, venta.precio_por_kg, venta.total,
-                      venta.cliente_id, venta.nombre_cliente_directo, venta.numero_factura, venta.fecha_venta))
+                      venta.cliente_id, venta.nombre_cliente_directo, venta.numero_factura, venta.fecha_venta,
+                      venta.estado_pago, venta.monto_pagado, venta.monto_pendiente))
                 
                 venta.id = cursor.lastrowid
                 ventas_creadas.append(venta)

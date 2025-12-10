@@ -7,7 +7,6 @@ def create_tables():
         id INTEGER PRIMARY KEY AUTOINCREMENT,
         nombre TEXT NOT NULL,
         telefono TEXT,
-        direccion TEXT,
         fecha_registro DATE DEFAULT (DATE('now'))
     );
 
@@ -41,7 +40,18 @@ def create_tables():
         total REAL NOT NULL,
         fecha_venta DATETIME DEFAULT (DATETIME('now', 'localtime')),
         numero_factura TEXT,
+        estado_pago TEXT DEFAULT 'PAGADO',  -- 'PAGADO', 'PENDIENTE'
+        monto_pagado REAL DEFAULT 0,
+        monto_pendiente REAL DEFAULT 0,
         FOREIGN KEY(cliente_id) REFERENCES clientes(id)
+    );
+
+    CREATE TABLE IF NOT EXISTS pagos (
+        id INTEGER PRIMARY KEY AUTOINCREMENT,
+        venta_id INTEGER NOT NULL,
+        monto REAL NOT NULL,
+        fecha DATETIME DEFAULT (DATETIME('now', 'localtime')),
+        FOREIGN KEY(venta_id) REFERENCES ventas(id)
     );
 
     CREATE TABLE IF NOT EXISTS facturas (

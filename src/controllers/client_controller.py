@@ -4,12 +4,12 @@ from src.models.client import Cliente
 class ClientController:
     """Controlador para la gestión de clientes."""
 
-    def create_client(self, nombre, telefono, direccion):
+    def create_client(self, nombre, telefono):
         """Crea un nuevo cliente en la base de datos."""
-        query = "INSERT INTO clientes (nombre, telefono, direccion) VALUES (?, ?, ?)"
+        query = "INSERT INTO clientes (nombre, telefono) VALUES (?, ?)"
         with get_db_connection() as conn:
             cursor = conn.cursor()
-            cursor.execute(query, (nombre, telefono, direccion))
+            cursor.execute(query, (nombre, telefono))
             return cursor.lastrowid
 
     def get_all_clients(self):
@@ -28,11 +28,11 @@ class ClientController:
             rows = cursor.execute(query, (f"%{term}%",)).fetchall()
             return [Cliente.from_row(row) for row in rows]
 
-    def update_client(self, client_id, nombre, telefono, direccion):
+    def update_client(self, client_id, nombre, telefono):
         """Actualiza la información de un cliente."""
-        query = "UPDATE clientes SET nombre = ?, telefono = ?, direccion = ? WHERE id = ?"
+        query = "UPDATE clientes SET nombre = ?, telefono = ? WHERE id = ?"
         with get_db_connection() as conn:
-            conn.execute(query, (nombre, telefono, direccion, client_id))
+            conn.execute(query, (nombre, telefono, client_id))
 
     def delete_client(self, client_id):
         """Elimina un cliente."""

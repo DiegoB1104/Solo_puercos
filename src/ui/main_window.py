@@ -5,6 +5,7 @@ from src.ui.sales_widget import SalesWidget
 from src.ui.clients_widget import ClientsWidget
 from src.ui.batches_widget import BatchesWidget
 from src.ui.sales_history_widget import SalesHistoryWidget
+from src.ui.cartera_widget import CarteraWidget
 
 class MainWindow(QMainWindow):
     def __init__(self):
@@ -31,6 +32,7 @@ class MainWindow(QMainWindow):
         self.dashboard_tab = DashboardWidget()
         self.sales_tab = SalesWidget()
         self.clients_tab = ClientsWidget()
+        self.cartera_tab = CarteraWidget()
         self.batches_tab = BatchesWidget()
         self.history_tab = SalesHistoryWidget()
         
@@ -38,6 +40,7 @@ class MainWindow(QMainWindow):
         self.tabs.addTab(self.sales_tab, "💰 Ventas")
         self.tabs.addTab(self.history_tab, "📅 HISTORIAL DE VENTAS")
         self.tabs.addTab(self.clients_tab, "👥 Clientes")
+        self.tabs.addTab(self.cartera_tab, "👥 Cartera")
         self.tabs.addTab(self.batches_tab, "🐷 Lotes (Inventario)")
         
         # Conectar señales si es necesario (ej: al cambiar de tab actualizar datos)

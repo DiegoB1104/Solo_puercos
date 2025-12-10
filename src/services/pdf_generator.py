@@ -43,11 +43,9 @@ class PDFGenerator:
         first_sale = ventas[0]
         cliente_nombre = cliente.nombre if cliente else first_sale.nombre_cliente_directo
         telefono = cliente.telefono if cliente else "N/A"
-        direccion = cliente.direccion if cliente else "N/A"
         
         c.drawString(1 * inch, height - 2.25 * inch, f"Cliente: {cliente_nombre}")
         c.drawString(1 * inch, height - 2.4 * inch, f"Teléfono: {telefono}")
-        c.drawString(1 * inch, height - 2.55 * inch, f"Dirección: {direccion}")
         
         # --- Detalles de la Venta (Tabla) ---
         c.line(1 * inch, height - 2.8 * inch, 7.5 * inch, height - 2.8 * inch)
